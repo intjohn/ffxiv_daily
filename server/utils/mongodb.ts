@@ -56,6 +56,12 @@ export async function getMongoClient() {
   return globalForMongo.mongoClientPromise
 }
 
+export async function getMongoDb() {
+  const client = await getMongoClient()
+  const named = getMongoUri().match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^/?]+)/i)?.[1]
+  return client.db(named ? decodeURIComponent(named) : 'ffxiv_daily')
+}
+
 export async function pingMongo() {
   const uri = getMongoUri()
   const client = await getMongoClient()
