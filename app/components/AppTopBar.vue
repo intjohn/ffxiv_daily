@@ -2,6 +2,8 @@
 const { loggedIn, ready, user, clear } = useUserSession()
 const loggingOut = ref(false)
 const openLoginModal = ref(false)
+const menuOpen = ref(false)
+const nicknameModalOpen = ref(false)
 
 const displayName = computed(() => {
   const current = user.value
@@ -9,7 +11,17 @@ const displayName = computed(() => {
   return current.nickName.trim() || current.email
 })
 
+function closeMenu() {
+  menuOpen.value = false
+}
+
+function openNicknameEditor() {
+  closeMenu()
+  nicknameModalOpen.value = true
+}
+
 async function logout() {
+  closeMenu()
   loggingOut.value = true
   try {
     await clear()
@@ -25,15 +37,30 @@ async function logout() {
     <a class="brand" href="/">FFXIV Daily</a>
 
     <div class="actions">
-      <template v-if="ready && loggedIn">
-        <button type="button" class="logout" :disabled="loggingOut" @click="logout">
+      <DropdownMenu v-if="ready && loggedIn" v-model:open="menuOpen" direction="down" align="right">
+        <template #trigger="{ open, toggle }">
+          <button
+            type="button"
+            class="identity"
+            :aria-expanded="open"
+            aria-haspopup="menu"
+            @click="toggle"
+          >
+            <span class="name" :title="displayName">{{ displayName }}</span>
+            <span class="caret" :class="{ 'caret--open': open }" aria-hidden="true" />
+          </button>
+        </template>
+        <button type="button" class="menu-item" role="menuitem" @click="openNicknameEditor">
+          編輯暱稱
+        </button>
+        <button type="button" class="menu-item" role="menuitem" :disabled="loggingOut" @click="logout">
           {{ loggingOut ? '登出中…' : '登出' }}
         </button>
-        <span class="identity" :title="displayName">{{ displayName }}</span>
-      </template>
+      </DropdownMenu>
       <a v-else-if="ready" href="#" @click.prevent="openLoginModal = true">登入</a>
       <Teleport to="body">
         <LoginModal :open="openLoginModal" @close="openLoginModal = false" />
+        <EditNicknameModal :open="nicknameModalOpen" @close="nicknameModalOpen = false" />
       </Teleport>
     </div>
   </header>
@@ -68,24 +95,57 @@ async function logout() {
 }
 
 .identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 16rem;
+  padding: 0.35rem 0.15rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.logout {
+.caret {
   flex: none;
-  font: inherit;
-  line-height: 1.2;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid #d1d5db;
-  background: #fff;
+  width: 0;
+  height: 0;
+  border-left: 0.28rem solid transparent;
+  border-right: 0.28rem solid transparent;
+  border-top: 0.35rem solid currentColor;
+  transition: transform 0.2s ease-in-out;
 }
 
-.logout:disabled {
+.caret--open {
+  transform: rotate(180deg);
+  transition: transform 0.2s ease-in-out;
+}
+
+.menu-item {
+  font: inherit;
+  line-height: 1.2;
+  text-align: left;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.5rem 0.7rem;
+}
+
+.menu-item:hover {
+  background: #f3f4f6;
+}
+
+.menu-item:disabled {
   cursor: progress;
 }
 </style>

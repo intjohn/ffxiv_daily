@@ -60,6 +60,7 @@ export async function upsertGoogleUser(profile: GoogleUserProfile) {
       },
       $setOnInsert: {
         userId,
+        // Later logins keep a nickname edited in the app.
         nickName,
         createdAt: now,
       },
@@ -72,6 +73,34 @@ export async function upsertGoogleUser(profile: GoogleUserProfile) {
       statusCode: 500,
       statusMessage: 'Failed to save user',
       message: '無法寫入使用者資料',
+    })
+  }
+
+  return {
+    userId: saved.userId,
+    nickName: saved.nickName,
+    email: saved.email,
+  }
+}
+
+export async function updateUserNickName(userId: string, nickName: string) {
+  const users = await getUsersCollection()
+  const saved = await users.findOneAndUpdate(
+    { userId },
+    {
+      $set: {
+        nickName,
+        updatedAt: new Date(),
+      },
+    },
+    { returnDocument: 'after' },
+  )
+
+  if (!saved) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: 'User not found',
+      message: '找不到使用者',
     })
   }
 

@@ -11,10 +11,10 @@
 <template>
   <Transition name="modal">
     <div v-if="open" class="modal-overlay" @click="$emit('close')">
-      <div class="modal-container">
+      <div class="modal-container" @click.stop>
         <div class="modal-header">
           <span class="modal-title">{{ title }}</span>
-          <button @click="$emit('close')">x</button>
+          <button type="button" aria-label="關閉" @click="$emit('close')">x</button>
         </div>
         <div class="modal-body">
           <slot />
@@ -27,6 +27,7 @@
 <style scoped>
 .modal-overlay {
   position: fixed;
+  z-index: 40;
   top: 0;
   left: 0;
   width: 100%;
@@ -37,6 +38,8 @@
   align-items: center;
 }
 .modal-container {
+  box-sizing: border-box;
+  max-width: calc(100vw - 2rem);
   background-color: #fff;
   padding: 20px;
   margin: auto;
