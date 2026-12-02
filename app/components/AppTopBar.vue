@@ -37,7 +37,7 @@ async function logout() {
     <a class="brand" href="/">FFXIV Daily</a>
 
     <div class="actions">
-      <DropdownMenu v-if="ready && loggedIn" v-model:open="menuOpen" direction="down" align="right">
+      <CommonDropdownMenu v-if="ready && loggedIn" v-model:open="menuOpen" direction="down" align="right">
         <template #trigger="{ open, toggle }">
           <button
             type="button"
@@ -56,7 +56,7 @@ async function logout() {
         <button type="button" class="menu-item" role="menuitem" :disabled="loggingOut" @click="logout">
           {{ loggingOut ? '登出中…' : '登出' }}
         </button>
-      </DropdownMenu>
+      </CommonDropdownMenu>
       <a v-else-if="ready" href="#" @click.prevent="openLoginModal = true">登入</a>
       <Teleport to="body">
         <LoginModal :open="openLoginModal" @close="openLoginModal = false" />

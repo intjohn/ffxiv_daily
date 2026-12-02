@@ -8,12 +8,12 @@ const { open } = defineProps({
 </script>
 
 <template>
-  <Modal :open="open" title="登入" @close="$emit('close')">
+  <CommonModal :open="open" title="登入" @close="$emit('close')">
     <div class="login-modal-content">
       <p>請使用Google帳號登入</p>
       <GoogleLoginBtn />
     </div>
-  </Modal>
+  </CommonModal>
 </template>
 
 <style scoped>

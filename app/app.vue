@@ -3,20 +3,7 @@
     <AppTopBar />
     <main>
       <p v-if="authNotice" class="error">{{ authNotice }}</p>
-      <h1>MongoDB Atlas 連線測試</h1>
-      <p>
-        伺服器會讀取 <code>.env</code> 的 <code>MONGODB_URI</code>，對 Atlas cluster 送出 ping。
-        連線字串不會回到瀏覽器。
-      </p>
-      <button type="button" :disabled="pending" @click="runPing">
-        {{ pending ? '測試中…' : '重新測試' }}
-      </button>
-
-      <p v-if="pending">正在連線…</p>
-      <p v-else-if="error" class="error">{{ error }}</p>
-      <p v-else-if="result" class="ok">
-        已連上 {{ result.host }}，延遲 {{ result.latencyMs }} ms。
-      </p>
+      <CharList />
     </main>
   </div>
 </template>
@@ -75,6 +62,23 @@ body {
   margin: 0;
   background: #fff;
   color: #171717;
+}
+input {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+}
+button {
+  font: inherit;
+  line-height: 1.2;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #d1d5db;
+  background: #fff;
 }
 </style>
 

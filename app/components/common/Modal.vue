@@ -5,12 +5,23 @@
       type: String,
       default: 'Modal Title',
     },
+    closeOnClickOutside: {
+      type: Boolean,
+      default: true,
+    },
   })
+
+  const emit = defineEmits(['close'])
+  
+  function handleClickOutside() {
+    if (!props.closeOnClickOutside) return
+    emit('close')
+  }
 </script>
 
 <template>
   <Transition name="modal">
-    <div v-if="open" class="modal-overlay" @click="$emit('close')">
+    <div v-if="open" class="modal-overlay" @click="handleClickOutside">
       <div class="modal-container" @click.stop>
         <div class="modal-header">
           <span class="modal-title">{{ title }}</span>

@@ -67,7 +67,7 @@ async function save() {
 </script>
 
 <template>
-  <Modal :open="open" title="編輯暱稱" @close="close">
+  <CommonModal :open="open" title="編輯暱稱" @close="close">
     <form class="form" @submit.prevent="save">
       <label class="field" for="nickname">使用者名稱</label>
       <input
@@ -88,7 +88,7 @@ async function save() {
         <button type="submit" :disabled="saving">{{ saving ? '儲存中…' : '儲存' }}</button>
       </div>
     </form>
-  </Modal>
+  </CommonModal>
 </template>
 
 <style scoped>
