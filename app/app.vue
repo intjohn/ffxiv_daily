@@ -84,9 +84,7 @@ button {
 
 <style scoped>
 main {
-  max-width: 40rem;
-  margin: 2.5rem auto;
-  padding: 0 1.25rem;
+  padding: 1.5rem 1.25rem 2.5rem;
   font-family: ui-sans-serif, system-ui, sans-serif;
   line-height: 1.5;
 }

@@ -67,7 +67,7 @@ async function save() {
 </script>
 
 <template>
-  <CommonModal :open="open" title="編輯暱稱" @close="close">
+  <CommonModal :open="open" title="編輯暱稱" @close="close" :close-on-click-outside="false">
     <form class="form" @submit.prevent="save">
       <label class="field" for="nickname">使用者名稱</label>
       <input

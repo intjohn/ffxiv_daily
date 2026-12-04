@@ -5,8 +5,14 @@ export interface CharacterDocument {
   chId: string
   chName: string
   userId: string | null
-  colOrder: string[] | null
-  hiddenCols: string[] | null
+  colOrder: number[] | null
+  hiddenCols: number[] | null
+  cols: {
+    colId: number,
+    name: string,
+    type: 'JobDailyDungeon' | 'DailyTask' | 'DailyForAJob',
+  }[] | null
+  updatedAt?: Date
 }
 
 const CH_ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
@@ -34,10 +40,16 @@ export async function getCharactersCollection(): Promise<Collection<CharacterDoc
   const characters = db.collection<CharacterDocument>('characters')
 
   if (!globalForCharacters.charactersIndexReady) {
-    globalForCharacters.charactersIndexReady = characters.createIndex(
-      { chId: 1 },
-      { unique: true, name: 'chId_unique' },
-    ).then(() => undefined).catch((error) => {
+    globalForCharacters.charactersIndexReady = Promise.all([
+      characters.createIndex(
+        { chId: 1 },
+        { unique: true, name: 'chId_unique' },
+      ),
+      characters.createIndex(
+        { userId: 1 },
+        { name: 'userId' },
+      ),
+    ]).then(() => undefined).catch((error) => {
       globalForCharacters.charactersIndexReady = undefined
       throw error
     })
@@ -58,6 +70,7 @@ export async function insertCharacter(chName: string, userId: string | null) {
   }
 
   const characters = await getCharactersCollection()
+  const now = new Date()
 
   for (let attempt = 0; attempt < CH_ID_ATTEMPTS; attempt++) {
     const character: CharacterDocument = {
@@ -66,6 +79,8 @@ export async function insertCharacter(chName: string, userId: string | null) {
       userId,
       colOrder: null,
       hiddenCols: null,
+      cols: null,
+      updatedAt: now,
     }
 
     try {
@@ -76,6 +91,8 @@ export async function insertCharacter(chName: string, userId: string | null) {
         userId: character.userId,
         colOrder: character.colOrder,
         hiddenCols: character.hiddenCols,
+        cols: character.cols,
+        updatedAt: character.updatedAt,
       }
     }
     catch (error) {
@@ -89,4 +106,23 @@ export async function insertCharacter(chName: string, userId: string | null) {
     statusMessage: 'Failed to create character',
     message: '無法新增角色',
   })
+}
+
+export async function listCharactersByUserId(userId: string) {
+  const id = userId.trim()
+  if (!id) return []
+
+  const characters = await getCharactersCollection()
+  const docs = await characters.find({ userId: id }).toArray()
+
+  return docs
+    .map((doc) => ({
+      chId: doc.chId,
+      chName: doc.chName,
+      updatedAt: (doc.updatedAt ?? doc._id.getTimestamp()).toISOString(),
+    }))
+    .sort((a, b) => {
+      if (a.updatedAt !== b.updatedAt) return a.updatedAt < b.updatedAt ? 1 : -1
+      return a.chName.localeCompare(b.chName, 'zh-Hant')
+    })
 }

@@ -25,7 +25,9 @@
       <div class="modal-container" @click.stop>
         <div class="modal-header">
           <span class="modal-title">{{ title }}</span>
-          <button type="button" aria-label="關閉" @click="$emit('close')">x</button>
+          <button type="button" class="modal-close-button" aria-label="關閉" @click="$emit('close')">
+            <Icon name="material-symbols:close-outline" aria-label="關閉" />
+          </button>
         </div>
         <div class="modal-body">
           <slot />
@@ -54,6 +56,7 @@
   background-color: #fff;
   padding: 20px;
   margin: auto;
+  border-radius: 3px;
 }
 .modal-header {
   display: flex;
@@ -77,5 +80,16 @@
 .modal-enter-active,
 .modal-leave-active {
   transition: opacity 0.3s ease;
+}
+.modal-close-button {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 0.3rem;
+  margin: 0;
+  background-color: #fff;
+}
+.modal-close-button:hover {
+  background-color: #f0f0f0;
 }
 </style>

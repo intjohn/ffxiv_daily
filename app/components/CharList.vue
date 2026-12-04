@@ -1,144 +1,146 @@
 <script setup lang="ts">
-  import { CHAR_NAME_MAX_LENGTH } from '#shared/utils/chname'
+import { ref } from 'vue'
 
-  const { loggedIn } = useUserSession()
-  const addCharModalOpen = ref(false)
-  const charName = ref('')
-  const adding = ref(false)
-  const errorMessage = ref('')
+interface CharacterListItem {
+  chId: string
+  chName: string
+  updatedAt: string
+}
 
-  watch(charName, () => {
-    errorMessage.value = ''
-  })
+const { loggedIn, ready } = useUserSession()
+const addCharModalOpen = ref(false)
+const characters = ref<CharacterListItem[]>([])
+const loadError = ref('')
 
-  function readLocalCharacters() {
-    const raw = localStorage.getItem('characters')
-    if (!raw) return []
+const updatedAtFormatter = new Intl.DateTimeFormat('zh-TW', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
 
-    try {
-      const parsed = JSON.parse(raw)
-      if (!Array.isArray(parsed)) return []
-      return parsed.filter((item): item is string => typeof item === 'string')
-    }
-    catch {
-      return []
-    }
+function formatUpdatedAt(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return updatedAtFormatter.format(date)
+}
+
+async function loadCharacters() {
+  if (!ready.value || !loggedIn.value) return
+
+  loadError.value = ''
+  try {
+    characters.value = (await $fetch<CharacterListItem[]>('/api/characters')).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
   }
-
-  function saveLocalCharacter(name: string) {
-    const names = readLocalCharacters()
-    names.push(name)
-    localStorage.setItem('characters', JSON.stringify(names))
+  catch (err: unknown) {
+    const fetchError = err as {
+      data?: { message?: string, statusMessage?: string }
+      message?: string
+    }
+    loadError.value = fetchError.data?.message
+      || fetchError.data?.statusMessage
+      || fetchError.message
+      || '無法讀取角色'
   }
+}
 
-  async function addCharacter() {
-    const name = charName.value.trim()
-    if (!name) {
-      errorMessage.value = '請輸入角色名稱'
-      return
-    }
-    if (name.length > CHAR_NAME_MAX_LENGTH) {
-      errorMessage.value = `角色名稱最多 ${CHAR_NAME_MAX_LENGTH} 個字`
-      return
-    }
-    if (adding.value) return
+watch([ready, loggedIn], () => {
+  void loadCharacters()
+})
 
-    adding.value = true
-    errorMessage.value = ''
-
-    try {
-      await $fetch('/api/characters', {
-        method: 'POST',
-        body: { chName: name },
-      })
-      if (!loggedIn.value) saveLocalCharacter(name)
-      charName.value = ''
-      addCharModalOpen.value = false
-    }
-    catch (err: unknown) {
-      const fetchError = err as {
-        data?: { message?: string, statusMessage?: string }
-        message?: string
-      }
-      errorMessage.value = fetchError.data?.message
-        || fetchError.data?.statusMessage
-        || fetchError.message
-        || '新增失敗'
-    }
-    finally {
-      adding.value = false
-    }
-  }
+onMounted(async () => {
+  await loadCharacters()
+})
 </script>
 
 <template>
   <div class="char-list-container">
-    <button @click="addCharModalOpen = true">新增角色</button>
+    <p v-if="loadError" class="load-error">{{ loadError }}</p>
+    <CharCard>
+      <button @click="addCharModalOpen = true" type="button" class="add-char-button">
+        <span class="add-char-button-icon">+</span>
+        新增角色
+      </button>
+    </CharCard>
+    <CharCard v-for="character in characters" :key="character.chId">
+      <div class="character-content">
+        <p class="character-name">{{ character.chName }}</p>
+        <time class="character-updated" :datetime="character.updatedAt">
+          {{ formatUpdatedAt(character.updatedAt) }}
+        </time>
+      </div>
+    </CharCard>
   </div>
   <Teleport to="body">
-    <CommonModal
-      :open="addCharModalOpen" title="新增角色"
-      :close-on-click-outside="false"
-      @close="addCharModalOpen = false"
-    >
-      <div class="add-char-modal-content">
-        <form @submit.prevent="addCharacter">
-          <label for="char-name" class="field">角色名稱</label>
-          <input
-            type="text"
-            id="char-name"
-            v-model="charName"
-            :disabled="adding"
-            required
-            :maxlength="CHAR_NAME_MAX_LENGTH"
-            class="char-name-input"
-            :class="{ 'char-name-input--invalid': errorMessage }"
-          >
-          <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-          <div class="actions">
-            <button type="button" :disabled="adding" @click="addCharModalOpen = false">取消</button>
-            <button type="submit" :disabled="adding">{{ adding ? '新增中…' : '新增' }}</button>
-          </div>
-        </form>
-      </div>
-    </CommonModal>
+    <AddCharModal v-model:open="addCharModalOpen" @added="loadCharacters" />
   </Teleport>
 </template>
 
 <style scoped>
 .char-list-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
   width: 100%;
-  height: 100%;
   background-color: #fff;
 }
 
-.error {
-  margin: 0.6rem 0 0;
+.load-error {
+  grid-column: 1 / -1;
+  margin: 0;
   color: #9b1c1c;
 }
 
-.add-char-modal-content {
-  width: 400px;
-}
-
-.field {
-  display: block;
-  margin-bottom: 0.4rem;
-  font-size: 0.95rem;
-}
-
-.actions {
+.character-content {
   display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
 }
 
-.char-name-input {
-  margin-bottom: 2rem;
+.character-name {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.char-name-input--invalid {
-  margin-bottom: 0;
+.character-updated {
+  align-self: flex-end;
+  color: #666;
+  font-size: 0.85rem;
+}
+
+.add-char-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #666;
+  background-color: #fff;
+}
+
+.add-char-button:hover {
+  border-color: #aaa;
+  border-width: 2px;
+}
+
+.add-char-button-icon {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-right: 0.5rem;
 }
 </style>
